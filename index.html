@@ -62,7 +62,7 @@
         .time-select:focus {
             outline: none;
             background-color: #e0e7ff;
-            color: #4f46e5;
+            color: #1d4ed8;
         }
         /* Contenedor del selector de frecuencia global */
         .freq-container {
@@ -82,27 +82,41 @@
         }
         .btn-freq.active {
             background-color: #ffffff;
-            color: #4f46e5 !important;
+            color: #3b82f6!important;
             box-shadow: 0 2px 6px rgba(0,0,0,0.06);
         }
         /* Switch de Bootstrap con color personalizado (Índigo premium) */
         .form-check-input:checked {
-            background-color: #4f46e5;
-            border-color: #4f46e5;
+            background-color: #3b82f6;
+            border-color: #3b82f6;
         }
         /* Botón guardar estilizado */
         .btn-save {
-            background: linear-gradient(135deg, #374151, #111827);
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
             border: none;
-            color: white;
-            transition: all 0.2s ease;
+            color: white !important;
+            font-weight: 600;
+            border-radius: 10px;
+            padding: 0.65rem 1.2rem;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+            transition: all 0.25s ease;
         }
+        
         .btn-save:hover:not([disabled]) {
-            background: linear-gradient(135deg, #4b5563, #1f2937);
-            transform: translateY(-1px);
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
         }
+
         .btn-save:active:not([disabled]) {
-            transform: translateY(1px);
+            transform: translateY(1px) scale(0.98);
+            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+        }
+
+        .btn-save:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            box-shadow: none;
         }
     </style>
 </head>
@@ -115,7 +129,7 @@
             <h1 class="h3 fw-bold mb-0 text-dark" style="letter-spacing: -0.5px;">Pill App</h1>
             <p class="text-muted small mb-0" id="device-info">Buscando dispositivo...</p>
         </div>
-        <div class="spinner-border spinner-border-sm text-indigo" id="global-loader" role="status" style="color: #4f46e5;"></div>
+        <div class="spinner-border spinner-border-sm text-primary" id="global-loader" role="status"></div>
     </div>
 
     <div id="alert-container" class="px-3"></div>
@@ -128,7 +142,7 @@
     </div>
 
     <div class="px-3 mb-2">
-        <span class="text-secondary small fw-bold text-uppercase tracking-wider" style="font-size: 0.75rem;">Lista de Alarmas</span>
+        <span class="text-secondary small fw-bold text-uppercase tracking-wider" id="section-title" style="font-size: 0.75rem;">Lista de Alarmas</span>
     </div>
 
     <div id="slots-list" class="flex-grow-1">
@@ -139,7 +153,7 @@
 
     <div class="p-3 bg-white border-top sticky-bottom">
         <button class="btn btn-save w-100 py-3 rounded-3 fw-semibold shadow" id="btn-guardar" disabled>
-            Guardar Configuración
+            Guardar
         </button>
     </div>
 </div>
@@ -151,6 +165,9 @@
     let dispositivoData = null;
     let currentConfig = 1;
 
+    // Arreglo de días para el modo semanal
+    const DIAS_SEMANA = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
+
     const slotsList = document.getElementById('slots-list');
     const deviceInfo = document.getElementById('device-info');
     const btnGuardar = document.getElementById('btn-guardar');
@@ -158,6 +175,7 @@
     const btnDiario = document.getElementById('btn-diario');
     const globalLoader = document.getElementById('global-loader');
     const alertContainer = document.getElementById('alert-container');
+    const sectionTitle = document.getElementById('section-title');
 
     // Inicializar app
     async function init() {
@@ -168,8 +186,7 @@
             dispositivoData = await res.json();
             
             currentConfig = dispositivoData.config;
-            renderConfigButtons();
-            renderSlots();
+            updateInterface();
             
             deviceInfo.textContent = `Dispositivo N° ${dispositivoData.dispositivo}`;
             btnGuardar.disabled = false;
@@ -178,6 +195,20 @@
         } finally {
             globalLoader.classList.add('d-none');
         }
+    }
+
+    // Centraliza la actualización de botones, título de sección y slots
+    function updateInterface() {
+        renderConfigButtons();
+        
+        // Cambiar el título pequeño de la sección
+        if (currentConfig === 1) {
+            sectionTitle.textContent = "Horarios Diarios (Tomas)";
+        } else {
+            sectionTitle.textContent = "Planificación Semanal";
+        }
+
+        renderSlots();
     }
 
     // Cambiar estilos activos de los botones superiores
@@ -191,8 +222,9 @@
         }
     }
 
-    btnSemanal.onclick = () => { currentConfig = 0; renderConfigButtons(); };
-    btnDiario.onclick = () => { currentConfig = 1; renderConfigButtons(); };
+    // Al hacer click, cambiamos la configuración interna y redibujamos la interfaz
+    btnSemanal.onclick = () => { currentConfig = 0; updateInterface(); };
+    btnDiario.onclick = () => { currentConfig = 1; updateInterface(); };
 
     // Auxiliar para rellenar opciones numéricas en los selects
     function genOptions(max, current) {
@@ -204,7 +236,7 @@
         return html;
     }
 
-    // Pintar los slots
+    // Pintar los slots con nombres dinámicos
     function renderSlots() {
         slotsList.innerHTML = '';
 
@@ -212,6 +244,16 @@
             const row = document.createElement('div');
             row.className = `alarm-row ${slot.activo ? '' : 'disabled-row'}`;
             row.id = `row-${idx}`;
+
+            // Determinar la etiqueta del slot basado en la frecuencia global
+            let etiquetaSlot = "";
+            if (currentConfig === 0) {
+                // Si es semanal, usamos el array de días (protegiendo el índice por si hay más de 7 slots en la API)
+                etiquetaSlot = DIAS_SEMANA[idx] || `Día ${idx + 1}`;
+            } else {
+                // Si es diario, se numera como tomas o pastillas
+                etiquetaSlot = `Pastilla ${idx + 1}`;
+            }
 
             row.innerHTML = `
                 <div>
@@ -225,10 +267,12 @@
                         </select>
                     </div>
                     
-                    <div class="d-flex align-items-center gap-1 mt-2 px-1">
-                        <input class="form-check-input bg-light border" type="checkbox" id="entregada-${idx}" ${slot.entregada ? 'checked' : ''} style="transform: scale(0.8); pointer-events: none;" disabled>
-                        <label class="text-secondary small" style="font-size: 0.72rem; letter-spacing: 0.2px;">
-                            ${slot.entregada ? 'Enviada correctamente' : 'En espera'}
+                    <div class="d-flex align-items-center gap-2 mt-2 px-1">
+                        <span class="fw-semibold text-dark me-1" style="font-size: 0.75rem;">${etiquetaSlot}</span>
+                        <span class="text-muted" style="font-size: 0.72rem;">•</span>
+                        <input class="form-check-input bg-light border m-0" type="checkbox" id="entregada-${idx}" ${slot.entregada ? 'checked' : ''} style="transform: scale(0.8); pointer-events: none;" disabled>
+                        <label class="text-secondary small m-0" style="font-size: 0.72rem; letter-spacing: 0.2px;">
+                            ${slot.entregada ? 'Enviada' : 'En espera'}
                         </label>
                     </div>
                 </div>
@@ -295,7 +339,7 @@
             btnGuardar.disabled = false;
             btnGuardar.textContent = "Guardar Configuración";
             globalLoader.classList.add('d-none');
-            renderSlots();
+            updateInterface(); // Sincroniza y mantiene las etiquetas correctas
         }
     };
 
