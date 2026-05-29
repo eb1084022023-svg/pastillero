@@ -270,9 +270,9 @@
                     <div class="d-flex align-items-center gap-2 mt-2 px-1">
                         <span class="fw-semibold text-dark me-1" style="font-size: 0.75rem;">${etiquetaSlot}</span>
                         <span class="text-muted" style="font-size: 0.72rem;">•</span>
-                        <input class="form-check-input bg-light border m-0" type="checkbox" id="entregada-${idx}" ${slot.entregada ? 'checked' : ''} style="transform: scale(0.8); pointer-events: none;" disabled>
+                        <input class="form-check-input border m-0" type="checkbox" id="entregada-${idx}" ${slot.entregada ? 'checked' : ''} style="transform: scale(0.8); pointer-events: none;" disabled>
                         <label class="text-secondary small m-0" style="font-size: 0.72rem; letter-spacing: 0.2px;">
-                            ${slot.entregada ? 'Enviada' : 'En espera'}
+                            ${slot.entregada ? 'Entregada' : 'En espera'}
                         </label>
                     </div>
                 </div>
